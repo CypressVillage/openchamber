@@ -802,6 +802,32 @@ test('mobile puts answer actions behind the sheet button', async () => {
     expect(document.querySelector('#mobile-overlay-root [role="dialog"]')?.getAttribute('aria-label')).toBe(button.getAttribute('aria-label'));
     expect(hub.getOverlaySnapshot().length).toBe(1);
 });
+for (const renderer of ['react', 'native'] as const) {
+    for (const input of ['mouse', 'keyboard', 'touch'] as const) {
+        test(`${renderer} compact desktop footer opens the correct actions for ${input} on a coarse pointer device`, async () => {
+            Object.defineProperty(browser, '__OPENCHAMBER_ELECTRON__', { value: { runtime: 'electron' } });
+            const match = browser.matchMedia.bind(browser);
+            browser.matchMedia = (query) => {
+                const media = match(query);
+                if (query === '(pointer: coarse)' || query === '(hover: none)') Object.defineProperty(media, 'matches', { value: true });
+                return media;
+            };
+            const container = (await draw(assistant()))[renderer];
+            const button = container.querySelector<HTMLButtonElement>('[data-message-footer] button[data-message-action-group]');
+            if (!button) throw new Error('Missing compact footer trigger');
+            await act(async () => {
+                if (input === 'keyboard') button.click();
+                else button.dispatchEvent(Object.assign(new MouseEvent('click', { bubbles: true, detail: 1 }), { pointerType: input }));
+            });
+            const menu = document.querySelector('[role="menu"]');
+            const sheet = document.querySelector('#mobile-overlay-root [role="dialog"]');
+            expect(input === 'touch' ? menu : sheet).toBeNull();
+            const actions = input === 'touch' ? sheet : menu;
+            expect(actions?.textContent).toContain('Copy answer');
+            expect(actions?.textContent).toContain('Fork from here');
+        });
+    }
+}
 test('tablet uses the same sheet trigger as the React footer', async () => {
     browser.happyDOM.setViewport({ width: 900, height: 1100 });
     Object.defineProperty(browser.navigator, 'maxTouchPoints', { configurable: true, value: 1 });

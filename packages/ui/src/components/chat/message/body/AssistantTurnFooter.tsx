@@ -1,5 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { compactFooterMenu } from './compactFooterMenu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { MobileOverlayPanel } from '@/components/ui/MobileOverlayPanel';
 import { MobileSheetRow } from '@/components/ui/MobileSheetList';
@@ -93,6 +95,7 @@ export const AssistantTurnFooter = ({
         ) : null}
     </>;
     const touchActions = alwaysShowMessageActions || isTouchContext;
+    const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
     const actions = touchActions ? (
         <Button
             type="button"
@@ -103,7 +106,9 @@ export const AssistantTurnFooter = ({
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
                 event.stopPropagation();
-                setActionSheetOpen(true);
+                if (compactFooterMenu(event.nativeEvent) === 'all') {
+                    setAnchor(anchor ? null : event.currentTarget);
+                } else setActionSheetOpen(true);
             }}
             data-message-action-group="true"
         >
@@ -159,6 +164,18 @@ export const AssistantTurnFooter = ({
                 </div>
             ) : null}
             {sheet}
+            {touchActions && anchor ? (
+                <DropdownMenu defaultOpen onOpenChange={(open) => { if (!open) setAnchor(null); }}>
+                    <DropdownMenuContent anchor={anchor} align="end" aria-label={t('chat.messageBody.actions.moreActions')}>
+                        {footerSheetActions.map((action) => (
+                            <DropdownMenuItem key={action.id} className="typography-meta" disabled={action.disabled} onSelect={action.onSelect}>
+                                <span className="flex size-4 shrink-0 items-center justify-center">{action.icon}</span>
+                                {action.label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            ) : null}
         </div>
     );
 };

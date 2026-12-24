@@ -15,7 +15,7 @@ import { ForkDialog, PlanDialog, type DialogArgs } from './AssistantActionDialog
 
 type Environment = NativeAssistantEnvironment['controls'];
 type ActionParams = Omit<Parameters<typeof buildFooterSheetActions>[0], 'extraActions'>;
-type MenuKind = 'branch' | 'more' | 'guests' | 'sheet';
+type MenuKind = 'branch' | 'more' | 'guests' | 'sheet' | 'all';
 export type MenuOpenKey = 'ArrowDown' | 'ArrowUp';
 
 export function assistantActionOverlay(kind: MenuKind, anchor: HTMLElement, close: (restore?: boolean) => void, key: MenuOpenKey | undefined, data: {
@@ -52,7 +52,7 @@ export function assistantActionOverlay(kind: MenuKind, anchor: HTMLElement, clos
     if (data.canAsk) multiRunItems.push({ id: 'ask', label: t('chat.messageBody.actions.askOtherModels'), icon: <ArrowsMerge className="h-3.5 w-3.5" />, onSelect: data.ask });
     if (data.canMultiRun) multiRunItems.push({ id: 'multirun', label: t('chat.messageBody.actions.startNewMultiRun'), icon: <ArrowsMerge className="h-3.5 w-3.5" />, onSelect: data.multiRun });
     const items = kind === 'branch' ? [...actions.filter(({ id }) => id === 'fork-from-here' || id === 'fork'), ...multiRunItems]
-        : kind === 'guests' ? extraActions : actions.filter((action) => !action.onPointerRow);
+        : kind === 'guests' ? extraActions : kind === 'all' ? actions : actions.filter((action) => !action.onPointerRow);
     return (
         <DropdownMenu defaultOpen onOpenChange={(open, details) => {
             if (open || pressOnAnchor(anchor, details)) return;

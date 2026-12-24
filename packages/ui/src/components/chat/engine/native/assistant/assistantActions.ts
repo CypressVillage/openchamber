@@ -18,6 +18,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { setContextObligatoryMessage } from '@/sync/session-actions';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { assistantImageActions } from '../../../message/body/useAssistantImageShare';
+import { compactFooterMenu } from '../../../message/body/compactFooterMenu';
 import { reviewTransferAction } from '../../../message/body/useReviewTransferAction';
 import { imageExportActionKey } from '../../../message/imageExportTarget';
 import { copyMessageLinkAction } from '../../../message/useCopyMessageLink';
@@ -70,22 +71,21 @@ export function createAssistantActions({ contentRef, textRef, copyMessage, copyT
             entry = { node, props, listeners };
             const button = entry;
             const options = { signal: listeners.signal };
-            const click = (fromKeyboard: boolean) => {
-                const action = button.props;
-                if (node.disabled) return;
-                if (action.menu) openMenu(node, action.menu, fromKeyboard && action.menu !== 'sheet' ? 'ArrowDown' : undefined);
-                else action.click?.(node);
-            };
             node.addEventListener('pointerdown', (event) => event.stopPropagation(), options);
             node.addEventListener('click', (event) => {
                 event.stopPropagation();
                 event.preventDefault();
-                click(event.detail === 0);
+                const action = button.props;
+                if (node.disabled) return;
+                const menu = action.menu === 'sheet' ? compactFooterMenu(event) : action.menu;
+                if (menu) openMenu(node, menu, event.detail === 0 && menu !== 'sheet' ? 'ArrowDown' : undefined);
+                else action.click?.(node);
             }, options);
             node.addEventListener('keydown', (event) => {
-                if (button.props.menu && button.props.menu !== 'sheet' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                const menu = button.props.menu === 'sheet' ? compactFooterMenu(event) : button.props.menu;
+                if (menu && menu !== 'sheet' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                     event.preventDefault();
-                    openMenu(node, button.props.menu, event.key);
+                    openMenu(node, menu, event.key);
                 }
             }, options);
             if (props.id === 'copy') {
